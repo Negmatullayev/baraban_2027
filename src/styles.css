@@ -108,6 +108,12 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 2px s
 .gate-check { margin-top: 8px; width: 100%; font-size: 14px; text-transform: none; }
 .gate-foot { text-align: center; color: #a6a2cc; font-size: 10px; margin: 16px 0 0; }
 .inline-error { padding: 9px; border-radius: 10px; background: rgba(255, 83, 91, .12); color: #ffc6c6; font-size: 11px; }
+.simple-landing { min-height: 100svh; }
+.simple-landing .landing-sign { max-width: 380px; }
+.channel-row.not-joined { border-color: rgba(255, 112, 121, .5); }
+.simple-game-header { display: flex; align-items: center; gap: 11px; padding: max(14px, env(safe-area-inset-top)) 18px 12px; border-bottom: 1px solid rgba(244, 202, 108, .16); }
+.simple-game-header .profile-details { flex: 1; }
+.simple-disclaimer { margin: 18px auto; max-width: 340px; font-size: 10px; }
 
 .app-shell { width: min(100%, 520px); min-height: 100svh; margin: 0 auto; position: relative; display: flex; flex-direction: column; overflow: hidden; padding-bottom: calc(83px + env(safe-area-inset-bottom)); background: radial-gradient(ellipse at 50% 24%, #28206b 0, #17154e 40%, #0e0d37 100%); box-shadow: 0 0 90px rgba(4, 3, 30, .65); }
 .topbar { position: relative; z-index: 2; display: flex; align-items: center; gap: 11px; min-height: 76px; padding: max(13px, env(safe-area-inset-top)) 18px 12px; border-bottom: 1px solid rgba(244, 202, 108, .16); background: rgba(12, 12, 48, .46); backdrop-filter: blur(10px); }
