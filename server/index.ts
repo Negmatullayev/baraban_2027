@@ -5,7 +5,7 @@ import cors from "cors";
 import helmet from "helmet";
 import rateLimit from "express-rate-limit";
 import { z } from "zod";
-import { Telegraf, Markup } from "telegraf";
+import { Telegraf, Markup, type Context } from "telegraf";
 import { config } from "./config.ts";
 import { db, initializeDatabase } from "./db.ts";
 import { decryptPayout, encryptPayout } from "./crypto.ts";
@@ -26,6 +26,26 @@ function hasTelegramWebAppUrl(): boolean {
   } catch {
     return false;
   }
+}
+function subscriptionKeyboard(channels: Channel[]) {
+  return Markup.inlineKeyboard([
+    ...channels.map((channel) => [
+      Markup.button.url(`📣 ${channel.username} ga obuna bo'lish`, channel.invite_url),
+    ]),
+    [Markup.button.callback("✅ A'zolikni tekshirish", "check_subscription")],
+  ]);
+}
+async function sendMiniAppLink(ctx: Context): Promise<void> {
+  if (!hasTelegramWebAppUrl()) {
+    await ctx.reply("Mini App uchun APP_URL ommaviy HTTPS manzilga sozlanmagan.");
+    return;
+  }
+  await ctx.reply(
+    "✅ A'zolik tasdiqlandi! Endi tugmani bosib Omadli Barabanni oching.",
+    Markup.inlineKeyboard([
+      Markup.button.webApp("🎡 OMADLI BARABANNI OCHISH", config.appUrl),
+    ]),
+  );
 }
 app.set("trust proxy", 1);
 app.use(helmet({
@@ -659,27 +679,47 @@ async function startBot(): Promise<void> {
         );
       }
     }
-    let prompt = "Omadli Baraban — Omad Shou'ga xush kelibsiz! Mini App'ni oching.";
+    const channels = await activeChannels();
     try {
-      const missing = await missingChannels(user.id);
+      const missing = await checkMembership(user.id, channels);
       if (missing.length) {
-        prompt = `O'yinni ochishdan oldin ${missing.map((channel) => channel.username).join(" va ")} kanaliga a'zo bo'ling, so'ng a'zolikni tekshiring.`;
-      } else {
-        await qualifyReferral(user.id);
+        await ctx.reply(
+          `Omadli Barabanni ochish uchun ${missing.length} ta kanalga a'zo bo'ling va keyin a'zolikni tekshiring:\n${missing.map((channel) => channel.username).join("\n")}`,
+          subscriptionKeyboard(missing),
+        );
+        return;
       }
+      await qualifyReferral(user.id);
+      await sendMiniAppLink(ctx);
     } catch (error) {
       console.error("[bot membership]", safeErrorMessage(error));
-      prompt = "Mini App'ni oching va kanallarga a'zolikni tekshiring.";
-    }
-    if (!hasTelegramWebAppUrl()) {
       await ctx.reply(
-        `${prompt}\n\nMini App tugmasi uchun .env faylida ommaviy HTTPS manzilini APP_URL ga yozing. Hozirgi localhost manzili Telegram'da ishlamaydi.`,
+        `Kanal a'zoligini tekshira olmadim. ${safeErrorMessage(error)}\nKanallarga a'zo bo'lib, qayta tekshiring.`,
+        subscriptionKeyboard(channels),
       );
-      return;
     }
-    await ctx.reply(prompt, Markup.inlineKeyboard([
-      Markup.button.webApp("🎡 OMADLI BARABANNI OCHISH", config.appUrl),
-    ]));
+  });
+  bot.action("check_subscription", async (ctx) => {
+    await ctx.answerCbQuery("A'zolik tekshirilmoqda...");
+    const channels = await activeChannels();
+    try {
+      const missing = await checkMembership(ctx.from.id, channels);
+      if (missing.length) {
+        await ctx.reply(
+          `Hali ${missing.length} ta kanalga a'zo bo'lmadingiz:\n${missing.map((channel) => channel.username).join("\n")}`,
+          subscriptionKeyboard(missing),
+        );
+        return;
+      }
+      await qualifyReferral(ctx.from.id);
+      await sendMiniAppLink(ctx);
+    } catch (error) {
+      console.error("[bot membership check]", safeErrorMessage(error));
+      await ctx.reply(
+        `A'zolikni tekshirishda xatolik: ${safeErrorMessage(error)}`,
+        subscriptionKeyboard(channels),
+      );
+    }
   });
   bot.on("my_chat_member", async (ctx) => {
     const update = ctx.myChatMember;

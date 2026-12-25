@@ -1,4 +1,4 @@
-# Omadli Baraban — Omad Shou
+﻿# Omadli Baraban вЂ” Omad Shou
 
 Telegram Mini App, Node.js/Express TypeScript API, PostgreSQL va polling Telegram bot. Interfeys o'zbek tilida va mobil Telegram WebApp uchun moslangan.
 
@@ -58,14 +58,14 @@ npm run build
 
 Telegram `getChatMember` boshqa foydalanuvchilar uchun ishonchli ishlashi uchun bot **har ikki kanalga admin qilib qo'shilgan bo'lishi shart**.
 
-1. `@Parfumera_Rasmiy` kanalini Telegram'da oching → kanal nomi → **Manage Channel / Boshqarish** → **Administrators / Administratorlar** → **Add Admin**.
+1. `@Parfumera_Rasmiy` kanalini Telegram'da oching в†’ kanal nomi в†’ **Manage Channel / Boshqarish** в†’ **Administrators / Administratorlar** в†’ **Add Admin**.
 2. `@AbubakrTest2026Bot` botini topib tanlang. A'zolikni tekshirish uchun alohida post/delete huquqi kerak emas; admin sifatida qo'shilganini saqlang.
 3. Shu amallarni `@Parfumeralar_uz` kanalida ham bajaring.
 4. Har bir kanalning ommaviy username'i `.env` dagi `REQUIRED_CHANNELS` bilan aynan mosligini tekshiring.
 5. Bot bilan `/start` yuboring, Mini App'ni oching, ikki kanalga a'zo bo'lmagan test akkaunt bilan gate chiqishini va a'zo bo'lgach tekshiruv o'tishini sinang.
 6. Telegram Bot API `getChatMember` javobida `creator`, `administrator` yoki `member` statusi kelishi kerak. `chat not found`/`not enough rights` chiqsa, bot username'i yoki admin holatini qayta tekshiring.
 
-Qo'shimcha kanallarni Admin Panel → **Kanallar** orqali qo'shish mumkin. Server `channels` jadvalidagi barcha faol kanallarni gate va mukofot amallarida tekshiradi.
+Qo'shimcha kanallarni Admin Panel в†’ **Kanallar** orqali qo'shish mumkin. Server `channels` jadvalidagi barcha faol kanallarni gate va mukofot amallarida tekshiradi.
 
 ## Admin sozlash
 
@@ -81,7 +81,7 @@ Loyiha Vite frontendini `dist`ga quradi va Express API'ni `/api/*` serverless fu
 2. Tashqi PostgreSQL yarating. Vercel Production environment'iga quyidagilarni kiriting:
 
 ```env
-APP_URL=https://<production-domain>
+APP_URL=https://baraban2027-theta.vercel.app
 DATABASE_URL=<PostgreSQL connection string>
 BOT_TOKEN=<@AbubakrTest2026Bot uchun token>
 BOT_USERNAME=AbubakrTest2026Bot
@@ -95,9 +95,11 @@ DEV_MOCK_SUBSCRIPTIONS=false
 
 `TELEGRAM_WEBHOOK_SECRET` uchun `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` buyrug'ini ishlatib, natijani Vercel Environment Variables'ga kiriting. Hech qaysi token yoki secret'ni GitHub'ga yoki chatga qo'ymang. `APP_URL` Vercel Production domenining `https://` bilan boshlanadigan to'liq manzili bo'lsin.
 
-3. Vercel Production deploy tugagach, `https://<production-domain>/api/health` manzilini oching. Bu birinchi serverless chaqiruvda DB schema'ni tayyorlaydi va Telegram webhook'ni `/api/telegram`ga o'rnatadi.
+3. Vercel Production deploy tugagach, `https://baraban2027-theta.vercel.app/api/health` manzilini oching. Bu birinchi serverless chaqiruvda DB schema'ni tayyorlaydi va Telegram webhook'ni `/api/telegram`ga o'rnatadi.
 4. BotFather'da `/setdomain` bilan production domenini belgilang. `@AbubakrTest2026Bot`ni `@Parfumera_Rasmiy` va `@Parfumeralar_uz` kanallariga administrator qilib qo'shing. Keyin botga `/start` yuborib Web App tugmasini sinang.
 5. Vercel Preview'da webhook ataylab o'chirilgan; Production'dan alohida test bot ishlatmasdan preview deploy'ni Telegram botga ulamang.
+
+Bot `/start`da `REQUIRED_CHANNELS` ro'yxatidagi kanallarga obuna bo'lish va a'zolikni tekshirish tugmalarini ko'rsatadi. Faqat barcha obunalar tasdiqlangach Mini App tugmasi yuboriladi. Uchta kanal talab qilish uchun Vercel Production environment'ida `REQUIRED_CHANNELS`ni uchta haqiqiy kanal username'i bilan vergul orqali yozing; botni har uchalasiga administrator qiling.
 
 ## Docker va mustaqil server deployment
 
@@ -124,7 +126,7 @@ docker compose logs -f app
 
 Compose ilovani faqat `127.0.0.1:3000` ga bind qiladi. Oldiga Caddy/Nginx kabi TLS reverse proxy qo'ying va `APP_URL`ni HTTPS domen qiling. Mustaqil serverda Telegram bot polling rejimida ishlaydi; bitta app replica ishlating. Vercel'da esa yuqoridagi webhook rejimi ishlaydi. Zaxira nusxalarini va PostgreSQL volume'ni monitoring qiling; `DATABASE_URL` va bot tokeniga faqat server muhitidan kirish berilsin.
 
-BotFather'da `/mybots` → bot → **Bot Settings** → **Menu Button** orqali HTTPS `APP_URL` ni Mini App sifatida belgilang. Bot username'i `BOT_USERNAME` bilan mosligini tekshiring.
+BotFather'da `/mybots` в†’ bot в†’ **Bot Settings** в†’ **Menu Button** orqali HTTPS `APP_URL` ni Mini App sifatida belgilang. Bot username'i `BOT_USERNAME` bilan mosligini tekshiring.
 
 ## API / DB
 
@@ -134,6 +136,6 @@ Schema `db/schema.sql` da; server startida idempotent tarzda yaratiladi va boshl
 - `POST /api/spin`, `POST /api/box/open`, `GET /api/question`, `POST /api/question/:id/answer`
 - `GET /api/referrals`, `GET /api/winners`, `POST /api/withdrawals`
 - `GET /api/withdrawals/history`
-- `/api/admin/*` — kanal, yutuq, savol, withdrawal va testimonial boshqaruvi.
+- `/api/admin/*` вЂ” kanal, yutuq, savol, withdrawal va testimonial boshqaruvi.
 
 Har bir API so'rovida `X-Telegram-Init-Data` headeri talab qilinadi (`/api/health` dan tashqari). Frontend'da bot token yo'q. Demo rejimi faqat development'da `ALLOW_DEV_AUTH=true` bo'lganda yoqiladi.
