@@ -16,7 +16,7 @@ app.use(cors({
 app.get("/api/channels", (_req, res) => {
   try {
     const channels = getRequiredChannels();
-    res.json({ channels, ready: channels.length === 3 });
+    res.json({ channels, ready: channels.length === 2 });
   } catch (error) {
     res.status(500).json({ error: error instanceof Error ? error.message : "Kanal sozlamasi noto'g'ri." });
   }
@@ -34,8 +34,8 @@ app.post("/api/membership-check", async (req, res) => {
     res.status(503).json({ error: error instanceof Error ? error.message : "Kanal sozlamasi noto'g'ri." });
     return;
   }
-  if (channels.length !== 3) {
-    res.status(503).json({ error: "Tekshiruv uchun REQUIRED_CHANNELS da 3 ta haqiqiy kanal bo'lishi kerak." });
+  if (channels.length !== 2) {
+    res.status(503).json({ error: "Tekshiruv uchun REQUIRED_CHANNELS da 2 ta haqiqiy kanal bo'lishi kerak." });
     return;
   }
   const initData = req.get("X-Telegram-Init-Data") ?? "";

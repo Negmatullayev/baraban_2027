@@ -8,7 +8,7 @@ export default function handler(req: Request, res: Response): void {
   }
   try {
     const channels = getRequiredChannels();
-    res.status(200).json({ channels, ready: channels.length === 3 });
+    res.status(200).json({ channels, ready: channels.length === 2 });
   } catch (error) {
     res.status(500).json({ error: error instanceof Error ? error.message : "Kanal sozlamasi noto'g'ri." });
   }

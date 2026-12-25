@@ -23,7 +23,7 @@ export interface RequiredChannel {
 
 export function getRequiredChannels(): RequiredChannel[] {
   const usernames = [...new Set(simpleConfig.requiredChannels)];
-  if (usernames.some((username) => !/^@[A-Za-z0-9_]{5,32}$/.test(username) || username === "@YOUR_THIRD_CHANNEL")) {
+  if (usernames.some((username) => !/^@[A-Za-z0-9_]{5,32}$/.test(username))) {
     throw new Error("REQUIRED_CHANNELS ichida noto'g'ri Telegram username bor.");
   }
   return usernames.map((username, index) => ({

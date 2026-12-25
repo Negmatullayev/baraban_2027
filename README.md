@@ -23,7 +23,7 @@ Ma'lum ikki kanal:
 - `@Parfumera_Rasmiy`
 - `@Parfumeralar_uz`
 
-Talab bo'yicha jami uchta kanal kerak. Uchinchi kanal username'i hozircha berilmagan: `REQUIRED_CHANNELS` qiymatidagi `@YOUR_THIRD_CHANNEL` o'rniga uchinchi haqiqiy ommaviy kanal username'ini kiriting. `@AbubakrTest2026Bot` bot username'i, kanal emas. Uchala kanalga ham botni administrator qilib qo'ying.
+Obuna uchun shu ikki kanal talab qilinadi: `@Parfumera_Rasmiy` va `@Parfumeralar_uz`. `REQUIRED_CHANNELS` qiymati shu username'lardan iborat bo'lsin. Botni ikkala kanalga ham administrator qilib qo'ying.
 
 ## Vercel deployment
 
@@ -43,7 +43,7 @@ Secret yaratish:
 node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
-Deploy tugagach `https://baraban2027-theta.vercel.app/api/health` ni bir marta oching. U `BOT_TOKEN` to'g'ri botga tegishli ekanini tekshiradi va Telegram webhook'ni `/api/telegram` manziliga o'rnatadi. Webhook sozlanishi uchun `APP_URL` HTTPS bo'lishi, uchinchi kanal haqiqiy username bilan kiritilishi, bot esa har uchala kanalda admin bo'lishi shart.
+Deploy tugagach `https://baraban2027-theta.vercel.app/api/health` ni bir marta oching. U `BOT_TOKEN` to'g'ri botga tegishli ekanini tekshiradi va Telegram webhook'ni `/api/telegram` manziliga o'rnatadi. `APP_URL` HTTPS bo'lishi, bot esa ikkala kanalda admin bo'lishi shart.
 
 Botga `/start` yuborilganda obuna bo'lish havolalari va `A'zolikni tekshirish` tugmasi ko'rsatiladi. A'zolik tasdiqlangandan keyingina Mini App tugmasi chiqadi. Sayt ichidagi `O'yinga kirish` tugmasi ham serverda uchala kanalga a'zolikni qayta tekshiradi. Oddiy brauzer tekshiruvdan o'tolmaydi; Mini App'ni botdan oching.
 

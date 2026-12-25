@@ -27,10 +27,10 @@ export default async function handler(req: Request, res: Response): Promise<void
     res.status(503).json({ ok: false, error: error instanceof Error ? error.message : "Kanal sozlamasi noto'g'ri." });
     return;
   }
-  if (channels.length !== 3) {
+  if (channels.length !== 2) {
     res.status(503).json({
       ok: false,
-      error: "REQUIRED_CHANNELS ga 3 ta haqiqiy kanal username'ini kiriting. @AbubakrTest2026Bot kanal emas.",
+      error: "REQUIRED_CHANNELS ga 2 ta kanal username'ini kiriting: @Parfumera_Rasmiy,@Parfumeralar_uz.",
       channelsConfigured: channels.length,
     });
     return;

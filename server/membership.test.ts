@@ -6,12 +6,11 @@ import type { RequiredChannel } from "./simple-config.ts";
 const channels: RequiredChannel[] = [
   { id: 1, title: "one", username: "@channel_one", invite_url: "https://t.me/channel_one" },
   { id: 2, title: "two", username: "@channel_two", invite_url: "https://t.me/channel_two" },
-  { id: 3, title: "three", username: "@channel_three", invite_url: "https://t.me/channel_three" },
 ];
 
 test("returns only channels the user has not joined", async () => {
   const originalFetch = globalThis.fetch;
-  const statuses = ["member", "left", "restricted"];
+  const statuses = ["member", "left"];
   globalThis.fetch = async () => new Response(JSON.stringify({
     ok: true,
     result: { status: statuses.shift(), is_member: true },

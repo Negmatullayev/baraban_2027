@@ -137,7 +137,7 @@ export default function SimpleApp() {
           <p className="eyebrow">OMAD SHOUGA XUSH KELIBSIZ</p>
           <h1>Xush kelibsiz!</h1>
           <p className="gate-intro">
-            Barabanni ochish uchun quyidagi 3 ta kanalga a'zo bo'ling va a'zolikni tekshiring.
+            Barabanni ochish uchun quyidagi 2 ta kanalga a'zo bo'ling va a'zolikni tekshiring.
           </p>
           {channels.map((channel) => (
             <div className={`channel-row ${missing.includes(channel.username) ? "not-joined" : ""}`} key={channel.username}>
@@ -151,7 +151,7 @@ export default function SimpleApp() {
           ))}
           {!channelsReady && (
             <p className="inline-error">
-              Hozir 3 ta kanal sozlanmagan. Bot egasi Vercel'dagi REQUIRED_CHANNELS ga uchinchi kanalni qo'shishi kerak.
+              Kerakli 2 ta kanal sozlanmagan. Vercel'dagi REQUIRED_CHANNELS qiymati ikkala kanal username'ini o'z ichiga olishi kerak.
             </p>
           )}
           {message && <p className="inline-error" role="alert">{message}</p>}

@@ -19,7 +19,7 @@ export function createStatelessBot(): Telegraf {
       [Markup.button.callback("A'zolikni tekshirish", "check_required_channels")],
     ];
     await ctx.reply(
-      "Omadli Barabanga kirish uchun quyidagi 3 ta kanalga a'zo bo'ling, so'ng tekshirish tugmasini bosing.",
+      "Omadli Barabanga kirish uchun quyidagi 2 ta kanalga a'zo bo'ling, so'ng tekshirish tugmasini bosing.",
       Markup.inlineKeyboard(keyboard),
     );
   });
@@ -27,8 +27,8 @@ export function createStatelessBot(): Telegraf {
   bot.action("check_required_channels", async (ctx) => {
     await ctx.answerCbQuery();
     const channels = getRequiredChannels();
-    if (channels.length !== 3) {
-      await ctx.reply("Uchinchi kanal sozlanmagan. Bot egasi REQUIRED_CHANNELS ga 3 ta kanal username'ini kiritishi kerak.");
+    if (channels.length !== 2) {
+      await ctx.reply("REQUIRED_CHANNELS da aynan 2 ta kanal username'i bo'lishi kerak.");
       return;
     }
 

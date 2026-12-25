@@ -20,8 +20,8 @@ export default async function handler(req: Request, res: Response): Promise<void
     res.status(503).json({ error: error instanceof Error ? error.message : "Kanal sozlamasi noto'g'ri." });
     return;
   }
-  if (channels.length !== 3) {
-    res.status(503).json({ error: "Tekshiruv uchun REQUIRED_CHANNELS da 3 ta haqiqiy kanal bo'lishi kerak." });
+  if (channels.length !== 2) {
+    res.status(503).json({ error: "Tekshiruv uchun REQUIRED_CHANNELS da 2 ta haqiqiy kanal bo'lishi kerak." });
     return;
   }
 
