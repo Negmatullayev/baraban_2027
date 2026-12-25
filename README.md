@@ -73,7 +73,33 @@ Qo'shimcha kanallarni Admin Panel → **Kanallar** orqali qo'shish mumkin. Serve
 
 Yechish so'rovini **Tasdiqlash** faqat to'lovni qo'lda haqiqatan yuborganingizdan so'ng bosing: tasdiqlangan summalar "JAMI TO'LANGAN" hisobiga kiradi. **Rad etish / qaytarish** va tasdiqlangan so'rovdagi **Refund** bir tranzaksiyada mablag'ni foydalanuvchi balansiga qaytaradi.
 
-## Docker va HTTPS deployment
+## Vercel deployment
+
+Loyiha Vite frontendini `dist`ga quradi va Express API'ni `/api/*` serverless function orqali beradi. Telegram boti Vercel Production'da polling emas, Telegram webhook ishlatadi. Preview deployment'larda bot tokeni va webhook yoqilmaydi.
+
+1. GitHub repository'ni Vercel'ga ulang; Framework Preset `Vite`, Build Command `npm run build`, Output Directory `dist` bo'lsin (`vercel.json` bularni oldindan belgilaydi).
+2. Tashqi PostgreSQL yarating. Vercel Production environment'iga quyidagilarni kiriting:
+
+```env
+APP_URL=https://<production-domain>
+DATABASE_URL=<PostgreSQL connection string>
+BOT_TOKEN=<@AbubakrTest2026Bot uchun token>
+BOT_USERNAME=AbubakrTest2026Bot
+TELEGRAM_WEBHOOK_SECRET=<har deployda o'zgarmaydigan maxfiy qiymat>
+PAYOUT_ENCRYPTION_KEY=<64 hex belgili maxfiy kalit>
+ADMIN_TELEGRAM_IDS=<numeric Telegram ID>
+REQUIRED_CHANNELS=@Parfumera_Rasmiy,@Parfumeralar_uz
+ALLOW_DEV_AUTH=false
+DEV_MOCK_SUBSCRIPTIONS=false
+```
+
+`TELEGRAM_WEBHOOK_SECRET` uchun `node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"` buyrug'ini ishlatib, natijani Vercel Environment Variables'ga kiriting. Hech qaysi token yoki secret'ni GitHub'ga yoki chatga qo'ymang. `APP_URL` Vercel Production domenining `https://` bilan boshlanadigan to'liq manzili bo'lsin.
+
+3. Vercel Production deploy tugagach, `https://<production-domain>/api/health` manzilini oching. Bu birinchi serverless chaqiruvda DB schema'ni tayyorlaydi va Telegram webhook'ni `/api/telegram`ga o'rnatadi.
+4. BotFather'da `/setdomain` bilan production domenini belgilang. `@AbubakrTest2026Bot`ni `@Parfumera_Rasmiy` va `@Parfumeralar_uz` kanallariga administrator qilib qo'shing. Keyin botga `/start` yuborib Web App tugmasini sinang.
+5. Vercel Preview'da webhook ataylab o'chirilgan; Production'dan alohida test bot ishlatmasdan preview deploy'ni Telegram botga ulamang.
+
+## Docker va mustaqil server deployment
 
 `.env` ni serverda yarating (repoga qo'shmang), kamida quyidagilarni kiriting:
 
@@ -96,7 +122,7 @@ docker compose up --build -d
 docker compose logs -f app
 ```
 
-Compose ilovani faqat `127.0.0.1:3000` ga bind qiladi. Oldiga Caddy/Nginx kabi TLS reverse proxy qo'ying, HTTPS sertifikatini yoqing, Telegram Mini App URL sifatida `APP_URL` ni sozlang. Telegram bot polling rejimida ishlaydi; bitta app replica ishlating. Ko'p replica kerak bo'lsa polling botni alohida single-instance worker qilib ajrating. Zaxira nusxalarini va PostgreSQL volume'ni monitoring qiling; `DATABASE_URL` va bot tokeniga faqat server muhitidan kirish berilsin.
+Compose ilovani faqat `127.0.0.1:3000` ga bind qiladi. Oldiga Caddy/Nginx kabi TLS reverse proxy qo'ying va `APP_URL`ni HTTPS domen qiling. Mustaqil serverda Telegram bot polling rejimida ishlaydi; bitta app replica ishlating. Vercel'da esa yuqoridagi webhook rejimi ishlaydi. Zaxira nusxalarini va PostgreSQL volume'ni monitoring qiling; `DATABASE_URL` va bot tokeniga faqat server muhitidan kirish berilsin.
 
 BotFather'da `/mybots` → bot → **Bot Settings** → **Menu Button** orqali HTTPS `APP_URL` ni Mini App sifatida belgilang. Bot username'i `BOT_USERNAME` bilan mosligini tekshiring.
 

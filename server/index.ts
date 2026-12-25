@@ -13,6 +13,9 @@ import { requireAdmin, requireTelegramUser, type TelegramUser } from "./auth.ts"
 import { checkMembership, type Channel } from "./telegram.ts";
 
 const app = express();
+let botInstance: Telegraf | null = null;
+let telegramWebhookHandler: ReturnType<Telegraf["webhookCallback"]> | null = null;
+let appReady: Promise<void> | null = null;
 let telegramBotStatus: "starting" | "running" | "missing-token" | "identity-mismatch" | "error" =
   config.botToken ? "starting" : "missing-token";
 let telegramBotUsername: string | null = null;
@@ -46,6 +49,20 @@ app.use(cors({
   methods: ["GET", "POST", "PUT", "DELETE"],
 }));
 app.use(express.json({ limit: "32kb" }));
+app.use((_req, _res, next) => {
+  if (!appReady) {
+    next();
+    return;
+  }
+  void appReady.then(() => next()).catch(next);
+});
+app.post("/api/telegram", (req, res, next) => {
+  if (!telegramWebhookHandler) {
+    res.status(503).json({ error: "Telegram webhook hali tayyor emas." });
+    return;
+  }
+  void telegramWebhookHandler(req, res).catch(next);
+});
 app.use("/api", rateLimit({ windowMs: 60_000, limit: 90, standardHeaders: "draft-7", legacyHeaders: false }));
 
 type AsyncHandler = (req: Request, res: Response, next: NextFunction) => Promise<void>;
@@ -71,6 +88,7 @@ app.get("/api/health", (_req, res) => res.json({
   telegramBotExpectedUsername: `@${config.botUsername.replace(/^@/, "")}`,
   telegramBotUsername,
   telegramWebAppUrlValid: hasTelegramWebAppUrl(),
+  telegramDeliveryMode: config.vercelProduction ? "webhook" : config.vercel ? "disabled-preview" : "polling",
 }));
 
 app.use("/api", requireTelegramUser, route(async (req, _res, next) => {
@@ -582,12 +600,15 @@ admin.put("/testimonials/:id", route(async (req, res) => {
 }));
 app.use("/api/admin", admin);
 
-app.use(express.static(path.resolve("dist")));
-app.get("*", (_req, res, next) => {
-  res.sendFile(path.resolve("dist/index.html"), (error) => {
-    if (error) next();
+app.use("/api", (_req, res) => res.status(404).json({ error: "API manzili topilmadi." }));
+if (!config.vercel) {
+  app.use(express.static(path.resolve("dist")));
+  app.get("*", (_req, res, next) => {
+    res.sendFile(path.resolve("dist/index.html"), (error) => {
+      if (error) next();
+    });
   });
-});
+}
 
 app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
   const err = error as Error & { status?: number };
@@ -598,6 +619,13 @@ app.use((error: unknown, _req: Request, res: Response, _next: NextFunction) => {
 });
 
 async function startBot(): Promise<void> {
+  if (config.vercel && !config.vercelProduction) {
+    if (config.botToken) {
+      throw new Error("Vercel Preview'da ishlab turgan bot tokenini sozlamang; Telegram webhook faqat Production'da yoqiladi.");
+    }
+    telegramBotStatus = "missing-token";
+    return;
+  }
   if (!config.botToken) {
     telegramBotStatus = "missing-token";
     console.error(
@@ -710,6 +738,21 @@ async function startBot(): Promise<void> {
       `BOT_TOKEN @${identity.username ?? "unknown"} uchun, lekin BOT_USERNAME @${expectedUsername} deb sozlangan. Mos bot tokenini kiriting.`,
     );
   }
+  if (config.vercelProduction) {
+    if (!hasTelegramWebAppUrl()) {
+      throw new Error("Vercel'da bot webhook va Mini App uchun APP_URL ommaviy HTTPS manzili bo'lishi kerak.");
+    }
+    const secretToken = config.telegramWebhookSecret;
+    if (!secretToken) {
+      throw new Error("Vercel webhook xavfsizligi uchun TELEGRAM_WEBHOOK_SECRET sozlanishi kerak.");
+    }
+    telegramWebhookHandler = bot.webhookCallback("/api/telegram", { secretToken });
+    const webhookUrl = new URL("/api/telegram", config.appUrl).toString();
+    await bot.telegram.setWebhook(webhookUrl, { secret_token: secretToken });
+    telegramBotStatus = "running";
+    console.log(`Telegram webhook ishga tushdi: ${webhookUrl}`);
+    return;
+  }
   void bot.launch(() => {
     telegramBotStatus = "running";
     console.log(`Telegram bot ishga tushdi: @${config.botUsername}`);
@@ -719,31 +762,45 @@ async function startBot(): Promise<void> {
   });
 }
 
-await initializeDatabase();
-for (const username of config.requiredChannels) {
-  const clean = username.startsWith("@") ? username : `@${username}`;
-  await db.query(
-    `INSERT INTO channels (title, username, invite_url)
-     VALUES ($1, $1, $2) ON CONFLICT (username) DO NOTHING`,
-    [clean, `https://t.me/${clean.slice(1)}`],
-  );
+async function initializeRuntime(): Promise<void> {
+  await initializeDatabase();
+  for (const username of config.requiredChannels) {
+    const clean = username.startsWith("@") ? username : `@${username}`;
+    await db.query(
+      `INSERT INTO channels (title, username, invite_url)
+       VALUES ($1, $1, $2) ON CONFLICT (username) DO NOTHING`,
+      [clean, `https://t.me/${clean.slice(1)}`],
+    );
+  }
+  try {
+    await startBot();
+  } catch (error) {
+    if (telegramBotStatus !== "identity-mismatch") telegramBotStatus = "error";
+    console.error("Telegram bot ishga tushmadi:", safeErrorMessage(error));
+  }
 }
-const httpServer = app.listen(config.port, () => console.log(`Omadli Baraban API http://localhost:${config.port}`));
-let botInstance: Telegraf | null = null;
-async function shutdown(signal: string): Promise<void> {
-  botInstance?.stop(signal);
-  await new Promise<void>((resolve, reject) => {
-    httpServer.close((error) => error ? reject(error) : resolve());
-  });
-  await db.end();
-}
-process.once("SIGINT", () => {
-  void shutdown("SIGINT").catch((error: unknown) => console.error("[shutdown]", safeErrorMessage(error)));
-});
-process.once("SIGTERM", () => {
-  void shutdown("SIGTERM").catch((error: unknown) => console.error("[shutdown]", safeErrorMessage(error)));
-});
-void startBot().catch((error: unknown) => {
+
+export const ready = appReady = initializeRuntime();
+void ready.catch((error: unknown) => {
   if (telegramBotStatus !== "identity-mismatch") telegramBotStatus = "error";
   console.error("Telegram bot ishga tushmadi:", safeErrorMessage(error));
 });
+
+if (!config.vercel) {
+  const httpServer = app.listen(config.port, () => console.log(`Omadli Baraban API http://localhost:${config.port}`));
+  async function shutdown(signal: string): Promise<void> {
+    botInstance?.stop(signal);
+    await new Promise<void>((resolve, reject) => {
+      httpServer.close((error) => error ? reject(error) : resolve());
+    });
+    await db.end();
+  }
+  process.once("SIGINT", () => {
+    void shutdown("SIGINT").catch((error: unknown) => console.error("[shutdown]", safeErrorMessage(error)));
+  });
+  process.once("SIGTERM", () => {
+    void shutdown("SIGTERM").catch((error: unknown) => console.error("[shutdown]", safeErrorMessage(error)));
+  });
+}
+
+export default app;

@@ -2,10 +2,16 @@ import "dotenv/config";
 import { randomBytes } from "node:crypto";
 
 const production = process.env.NODE_ENV === "production";
+const vercel = process.env.VERCEL === "1";
+const vercelProduction = vercel && process.env.VERCEL_ENV === "production";
+const vercelUrl = process.env.VERCEL_URL;
 
 export const config = {
   port: Number(process.env.PORT ?? 3000),
-  appUrl: process.env.APP_URL ?? "http://localhost:5173",
+  appUrl: process.env.APP_URL ?? (vercelUrl ? `https://${vercelUrl}` : "http://localhost:5173"),
+  vercel,
+  vercelProduction,
+  telegramWebhookSecret: process.env.TELEGRAM_WEBHOOK_SECRET,
   databaseUrl: process.env.DATABASE_URL,
   botToken: process.env.BOT_TOKEN,
   payoutEncryptionKey:
@@ -20,9 +26,9 @@ export const config = {
       .filter(Boolean),
   ),
   allowDevAuth:
-    !production && process.env.ALLOW_DEV_AUTH !== "false",
+    !production && !vercel && process.env.ALLOW_DEV_AUTH !== "false",
   devMockSubscriptions:
-    !production && process.env.DEV_MOCK_SUBSCRIPTIONS !== "false",
+    !production && !vercel && process.env.DEV_MOCK_SUBSCRIPTIONS !== "false",
   requiredChannels: (process.env.REQUIRED_CHANNELS ??
     "@Parfumera_Rasmiy,@Parfumeralar_uz")
     .split(",")
@@ -43,8 +49,11 @@ if (production && process.env.ALLOW_DEV_AUTH === "true") {
 if (production && !config.databaseUrl) {
   throw new Error("DATABASE_URL is required in production.");
 }
-if (production && !config.botToken) {
+if (production && (!config.vercel || config.vercelProduction) && !config.botToken) {
   throw new Error("BOT_TOKEN is required in production.");
+}
+if (config.vercelProduction && !/^[A-Za-z0-9_-]{1,256}$/.test(config.telegramWebhookSecret ?? "")) {
+  throw new Error("TELEGRAM_WEBHOOK_SECRET must be set on Vercel and contain 1-256 letters, numbers, underscores, or hyphens.");
 }
 if (production && !/^[0-9a-f]{64}$/i.test(config.payoutEncryptionKey ?? "")) {
   throw new Error("PAYOUT_ENCRYPTION_KEY must be 32 bytes encoded as 64 hex characters.");
